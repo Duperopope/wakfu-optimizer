@@ -1,11 +1,14 @@
 import type { WakfuClass, WakfuItem } from "@/types/wakfu";
 
+import type { PlannerSettings } from "@/lib/planner-settings";
+
 interface EquippedItem {
   slotIndex: number;
   item: WakfuItem;
 }
 
 export interface BuildState {
+  settings: PlannerSettings;
   name: string;
   characterClass: WakfuClass;
   level: number;

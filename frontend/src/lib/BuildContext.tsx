@@ -7,15 +7,20 @@ import {
   useCallback,
   useMemo,
   type ReactNode,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 import type { WakfuClass, WakfuItem } from "@/types/wakfu";
 import { computeStats, type BuildState, type ComputedStats } from "@/lib/build-stats";
 import { CLASSES, SLOT_ORDER, POSITION_TO_SLOT } from "@/types/wakfu";
 
+import { defaultSettings, readSavedSettings, type PlannerSettings } from "@/lib/planner-settings";
+
 interface BuildContextType {
   build: BuildState;
   stats: ComputedStats;
-  restoreBuild: (text: string) => Promise<void>;
+  setSettings: Dispatch<SetStateAction<PlannerSettings>>;
+  restoreBuild: (text: string) => Promise<number>;
   setName: (name: string) => void;
   setClass: (cls: WakfuClass) => void;
   setLevel: (level: number) => void;
@@ -27,6 +32,7 @@ interface BuildContextType {
 
 const defaultBuild: BuildState = {
   name: "Mon Build",
+  settings: defaultSettings(),
   characterClass: "huppermage",
   level: 200,
   equipment: {},
@@ -41,6 +47,10 @@ export function BuildProvider({ children }: { children: ReactNode }) {
   const [pendingRingItem, setPendingRingItem] = useState<WakfuItem | null>(null);
 
   const stats = useMemo(() => computeStats(build), [build]);
+
+  const setSettings = useCallback((update: SetStateAction<PlannerSettings>) => {
+    setBuild(previous => ({...previous, settings:typeof update === "function" ? update(previous.settings) : update}));
+  }, []);
 
   const setName = useCallback((name: string) => {
     setBuild((prev) => ({ ...prev, name }));
@@ -75,7 +85,8 @@ export function BuildProvider({ children }: { children: ReactNode }) {
   const restoreBuild = useCallback(async (text: string) => {
     if (text.length > 20000) throw new Error("Fichier trop volumineux.");
     const saved = JSON.parse(text);
-    if (!saved || saved.version !== 1 || typeof saved.name !== "string" || saved.name.length > 120 || !CLASSES.includes(saved.characterClass) || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > 230 || !saved.equipment || typeof saved.equipment !== "object" || Array.isArray(saved.equipment)) throw new Error("Format de build invalide.");
+    if (!saved || ![1,2].includes(saved.version) || typeof saved.name !== "string" || saved.name.length > 120 || !CLASSES.includes(saved.characterClass) || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > 230 || !saved.equipment || typeof saved.equipment !== "object" || Array.isArray(saved.equipment)) throw new Error("Format de build invalide.");
+    const settings = readSavedSettings(saved.version,saved.settings,SLOT_ORDER);
     const entries = Object.entries(saved.equipment);
     if (entries.length > SLOT_ORDER.length) throw new Error("Trop d’emplacements.");
     const response = await fetch("/api/data?file=all_items.json");
@@ -88,13 +99,14 @@ export function BuildProvider({ children }: { children: ReactNode }) {
       if (!item || !item.equipment_position.some(position => POSITION_TO_SLOT[position] === slot)) throw new Error("Objet incompatible ou absent des données.");
       equipment[slot] = { slotIndex: 0, item };
     }
-    setBuild({ name: saved.name, characterClass: saved.characterClass, level: saved.level, equipment, activeSpells: [], passiveSpells: [] });
+    setBuild({ settings, name: saved.name, characterClass: saved.characterClass, level: saved.level, equipment, activeSpells: [], passiveSpells: [] });
     setPendingRingItem(null);
+    return saved.version;
   }, []);
 
   return (
     <BuildContext.Provider
-      value={{ build, stats, restoreBuild, setName, setClass, setLevel, equipItem, unequipItem, pendingRingItem, setPendingRingItem }}
+      value={{ build, stats, setSettings, restoreBuild, setName, setClass, setLevel, equipItem, unequipItem, pendingRingItem, setPendingRingItem }}
     >
       {children}
     </BuildContext.Provider>

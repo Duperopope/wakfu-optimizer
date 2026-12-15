@@ -19,7 +19,7 @@ fixed = [
     'frontend/README.md', 'frontend/DISTRIBUTION.md',
     'frontend/public/data/all_items.json',
     'frontend/tests/browser.mjs', 'frontend/tests/data.test.mjs',
-    'frontend/tests/calculations.test.mjs',
+    'frontend/tests/calculations.test.mjs', 'frontend/tests/settings.test.mjs',
     'frontend/scripts/package-source.py',
 ]
 tracked = set(subprocess.check_output(['git', 'ls-files'], cwd=ROOT, text=True).splitlines())

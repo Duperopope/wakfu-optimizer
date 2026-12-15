@@ -108,16 +108,12 @@ const VIS_COLORS: Record<string, string> = { "public": "#64dc29", "link-only": "
 // ---- Composant ----
 
 export function LeftPanel() {
-  const { build, stats, setName, restoreBuild } = useBuild();
-  const [bonuses, setBonuses] = useState<Bonus[]>(() =>
-    DEFAULT_BONUSES.map(b => ({ ...b, stats: { ...b.stats } }))
-  );
-  const [visibility, setVisibility] = useState<"public" | "link-only" | "private">("private");
-  const [isFav, setIsFav] = useState(false);
+  const { build, stats, setName, restoreBuild, setSettings } = useBuild();
+  const bonuses = useMemo(() => DEFAULT_BONUSES.map(bonus=>({...bonus, active:build.settings.bonusIds.includes(bonus.id)})),[build.settings.bonusIds]);
+  const {visibility, favorite:isFav, enchantEnabled} = build.settings;
+  const elementOrder = build.settings.elementPriority.map(key=>ELEMENTS.find(element=>element.key===key)!);
   const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState("");
-  const [enchantEnabled, setEnchantEnabled] = useState(false);
-  const [elementOrder, setElementOrder] = useState<ElementDef[]>([...ELEMENTS]);
   const dragItem = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);
 
@@ -162,26 +158,17 @@ export function LeftPanel() {
   }, [build, totalStats, flash]);
 
   const onVis = useCallback(() => {
-    setVisibility(prev => VIS_CYCLE[(VIS_CYCLE.indexOf(prev) + 1) % VIS_CYCLE.length]);
-  }, []);
+    setSettings(prev => ({...prev, visibility:VIS_CYCLE[(VIS_CYCLE.indexOf(prev.visibility) + 1) % VIS_CYCLE.length]}));
+  }, [setSettings]);
 
   const onFav = useCallback(() => {
-    setIsFav(prev => {
-      const next = !prev;
-      try {
-        const raw = localStorage.getItem("wk_fav");
-        let list: string[] = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(list)) list = [];
-        list = next ? [...new Set([...list, build.name])] : list.filter(x => x !== build.name);
-        localStorage.setItem("wk_fav", JSON.stringify(list));
-      } catch { /* noop */ }
-      return next;
-    });
-  }, [build.name]);
+    setSettings(previous=>({...previous,favorite:!previous.favorite}));
+  }, [setSettings]);
 
   const toggleBonus = useCallback((i: number) => {
-    setBonuses(prev => prev.map((b, j) => j === i ? { ...b, active: !b.active } : b));
-  }, []);
+    const id=DEFAULT_BONUSES[i].id;
+    setSettings(previous=>({...previous,bonusIds:previous.bonusIds.includes(id)?previous.bonusIds.filter(value=>value!==id):[...previous.bonusIds,id]}));
+  }, [setSettings]);
 
   // Drag & drop pour réordonner les éléments
   const handleDragStart = (idx: number) => { dragItem.current = idx; };
@@ -191,7 +178,7 @@ export function LeftPanel() {
     const copy = [...elementOrder];
     const dragged = copy.splice(dragItem.current, 1)[0];
     copy.splice(dragOver.current, 0, dragged);
-    setElementOrder(copy);
+    setSettings(previous=>({...previous,elementPriority:copy.map(element=>element.key)}));
     dragItem.current = null;
     dragOver.current = null;
   };
@@ -231,10 +218,10 @@ export function LeftPanel() {
       </div>
 
       <div className="p-3 flex flex-wrap gap-3">
-        <p className="w-full text-xs text-primary/75">Sauvegarde locale du nom, de la classe, du niveau et des objets équipés. Les bonus et enchantements restent temporaires.</p>
+        <p className="w-full text-xs text-primary/75">Sauvegarde locale du nom, de la classe, du niveau et des objets équipés. Les bonus, runes, priorités et préférences sont inclus.</p>
         <button className="border border-border rounded px-3 py-2" onClick={() => {
           const equipment = Object.fromEntries(Object.entries(build.equipment).filter(([, value]) => value).map(([slot, value]) => [slot, value!.item.id]));
-          const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, name: build.name, characterClass: build.characterClass, level: build.level, equipment }, null, 2)], { type: "application/json" }));
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 2, settings:build.settings, name: build.name, characterClass: build.characterClass, level: build.level, equipment }, null, 2)], { type: "application/json" }));
           const link = document.createElement("a"); link.href = url; link.download = "wakfu-build.json"; link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         }}>Exporter le build</button>
@@ -244,7 +231,7 @@ export function LeftPanel() {
             setImporting(true);
             try {
               if (file.size > 20000) throw new Error("Fichier trop volumineux.");
-              await restoreBuild(await file.text()); flash("Build importé.");
+              const version=await restoreBuild(await file.text()); flash(version===1 ? "Build v1 importé avec les réglages par défaut." : "Build importé.");
             } catch (error) { flash(error instanceof Error ? error.message : "Import impossible."); }
             finally { setImporting(false); input.value = ""; }
           }} />
@@ -258,7 +245,7 @@ export function LeftPanel() {
       {/* ═══════════ ZONE 2 : BONUS + ENCHANTEMENTS ═══════════ */}
       <div className="px-3 pt-2 pb-2 border-b border-border flex items-center gap-1.5">
         {bonuses.map((b, i) => (
-          <button key={b.id} onClick={() => toggleBonus(i)} title={b.label}
+          <button key={b.id} aria-pressed={b.active} onClick={() => toggleBonus(i)} title={b.label}
             className={`flex items-center justify-center p-1.5 rounded text-[11px] font-medium transition-all cursor-pointer border ${
               b.active
                 ? "bg-cyan-wakfuli/10 border-cyan-wakfuli/30 text-cyan-wakfuli"
@@ -268,7 +255,7 @@ export function LeftPanel() {
           </button>
         ))}
         <div className="flex-1" />
-        <button onClick={() => setEnchantEnabled(prev => !prev)} title="Enchantements"
+        <button aria-label="Enchantements" aria-pressed={enchantEnabled} onClick={() => setSettings(previous=>({...previous,enchantEnabled:!previous.enchantEnabled}))} title="Enchantements"
           className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] font-medium transition-all cursor-pointer border ${
             enchantEnabled
               ? "bg-cyan-wakfuli/10 border-cyan-wakfuli/30 text-cyan-wakfuli"
@@ -319,7 +306,7 @@ export function LeftPanel() {
                   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                   event.preventDefault();
                   const target = Math.min(elementOrder.length - 1, Math.max(0, idx + (event.key === "ArrowRight" ? 1 : -1)));
-                  setElementOrder(previous => { const next = [...previous]; [next[idx], next[target]] = [next[target], next[idx]]; return next; });
+                  setSettings(previous => { const next = [...previous.elementPriority]; [next[idx], next[target]] = [next[target], next[idx]]; return {...previous,elementPriority:next}; });
                 }}
                 draggable
                 onDragStart={() => handleDragStart(idx)}

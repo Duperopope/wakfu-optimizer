@@ -3,7 +3,7 @@
 import { AssetImage } from "@/components/shared/AssetImage";
 
 import { useState, useMemo, useRef, useEffect } from "react";
-import { SLOT_ORDER, RARITY_CSS, RARITY_LABELS, POSITION_TO_SLOT, type EquipmentSlot, type BuilderTab, type WakfuItem, type Rarity } from "@/types/wakfu";
+import { SLOT_LABELS, SLOT_ORDER, RARITY_CSS, RARITY_LABELS, POSITION_TO_SLOT, type EquipmentSlot, type BuilderTab, type WakfuItem, type Rarity } from "@/types/wakfu";
 import { useWakfuData } from "@/lib/useWakfuData";
 import { useBuild } from "@/lib/BuildContext";
 import { Funnel, ListOrdered, ArrowDownWideNarrow, LayoutList, Heart, Eye, Search, X, ScrollText, Hammer, Eraser, Plus, ExternalLink, EyeOff, Loader2, Minus } from "lucide-react";
@@ -325,21 +325,7 @@ function ActionButton({ icon, disabled, onClick }: { icon: React.ReactNode; disa
 // Les sublimations sont des bonus speciaux (parchemins)
 // ============================================================
 
-const RUNE_SLOTS = [
-  { slot: "helmet",      label: "Casque" },
-  { slot: "neck",        label: "Amulette" },
-  { slot: "chest",       label: "Plastron" },
-  { slot: "ring-left",   label: "Anneau G." },
-  { slot: "ring-right",  label: "Anneau D." },
-  { slot: "legs",        label: "Bottes" },
-  { slot: "back",        label: "Cape" },
-  { slot: "shoulders",   label: "Epaulettes" },
-  { slot: "belt",        label: "Ceinture" },
-  { slot: "weapon-main", label: "Arme 1" },
-  { slot: "weapon-off",  label: "Arme 2" },
-  { slot: "accessory",   label: "Accessoire" },
-  { slot: "pet",         label: "Familier" },
-] as const;
+const RUNE_SLOTS = SLOT_ORDER.map(slot=>({slot,label:SLOT_LABELS[slot]}));
 
 const RUNE_STATS = [
   { key: "HP",          label: "PV",          max: 20 },
@@ -353,9 +339,9 @@ const RUNE_STATS = [
 ] as const;
 
 function EnchantsTab() {
-  const { build } = useBuild();
+  const { build, setSettings } = useBuild();
   const [selectedSlot, setSelectedSlot] = useState<string>("helmet");
-  const [runeValues, setRuneValues] = useState<Record<string, Record<string, number>>>({});
+  const runeValues = build.settings.runes;
 
   const slotRunes = runeValues[selectedSlot] ?? {};
   const equippedItem = build.equipment[selectedSlot as keyof typeof build.equipment];
@@ -364,19 +350,16 @@ function EnchantsTab() {
     : null;
 
   const setRuneValue = (stat: string, val: number) => {
-    setRuneValues(prev => ({
-      ...prev,
-      [selectedSlot]: {
-        ...(prev[selectedSlot] ?? {}),
-        [stat]: Math.max(0, Math.min(val, 20)),
-      }
-    }));
+    const limit=RUNE_STATS.find(value=>value.key===stat)?.max;
+    if(limit===undefined||!Number.isInteger(val)) return;
+    setSettings(previous=>({...previous,runes:{...previous.runes,[selectedSlot]:{...(previous.runes[selectedSlot]??{}),[stat]:Math.max(0,Math.min(val,limit))}}}));
   };
 
   const totalRunePoints = Object.values(slotRunes).reduce((a, b) => a + b, 0);
 
   return (
     <div className="bg-bg-darker flex h-full flex-col p-3">
+      <p className="text-sm text-primary/75 mb-3">Ces réglages sont sauvegardés avec le build. Leur contribution aux statistiques globales reste à implémenter.</p>
       {/* Selection du slot */}
       <div className="mb-3">
         <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">
@@ -443,14 +426,14 @@ function EnchantsTab() {
                   <span className="text-xs text-neutral-400 flex-1">{rs.label}</span>
                   <div className="flex items-center gap-1">
                     <button
-                      onClick={() => setRuneValue(rs.key, val - 1)}
+                      aria-label={`Réduire ${rs.label}`} disabled={val<=0} onClick={() => setRuneValue(rs.key, val - 1)}
                       className="w-5 h-5 flex items-center justify-center rounded bg-bg-lighter text-neutral-400 hover:text-primary hover:bg-bg-card cursor-pointer transition-colors text-xs"
                     >-</button>
                     <span className={`w-6 text-center text-xs font-bold tabular-nums ${val > 0 ? "text-cyan-wakfuli" : "text-neutral-600"}`}>
                       {val}
                     </span>
                     <button
-                      onClick={() => setRuneValue(rs.key, val + 1)}
+                      aria-label={`Augmenter ${rs.label}`} disabled={val>=rs.max} onClick={() => setRuneValue(rs.key, val + 1)}
                       className="w-5 h-5 flex items-center justify-center rounded bg-bg-lighter text-neutral-400 hover:text-primary hover:bg-bg-card cursor-pointer transition-colors text-xs"
                     >+</button>
                   </div>

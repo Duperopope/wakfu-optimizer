@@ -50,7 +50,7 @@ La validation porte sur le chargement et la consultation des objets. L’exactit
 
 « Exporter le build » télécharge un fichier JSON local contenant le nom, la classe, le niveau et les identifiants des objets équipés. « Importer un build » restaure ces informations depuis les données d’objets installées. L’import limite la taille à 20 ko et vérifie le format et la compatibilité des emplacements avant de modifier le build courant. Un fichier invalide laisse le build courant intact.
 
-Les bonus temporaires, les enchantements, les favoris et la priorité élémentaire ne sont pas inclus dans ce fichier. Aucun partage en ligne n’est effectué. Les commandes de partage, de compte ou de communauté qui ne disposaient pas d’un parcours fonctionnel ont été retirées ou désactivées.
+Le format v2 conserve aussi les bonus activés, les valeurs de runes par emplacement, l’activation des enchantements, la priorité élémentaire, le favori et la préférence de visibilité. Ces préférences restent locales. Les fichiers v1 sont acceptés avec des réglages par défaut et un message explicite. Les valeurs de runes sont mémorisées, mais leur contribution aux statistiques globales reste à implémenter. Aucun partage en ligne n’est effectué. Les commandes de partage, de compte ou de communauté qui ne disposaient pas d’un parcours fonctionnel ont été retirées ou désactivées.
 
 ## Contrôles de l’interface
 

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:browser": "node tests/browser.mjs",
-    "test:calculations": "node --experimental-strip-types --test tests/calculations.test.mjs"
+    "test:calculations": "node --experimental-strip-types --test tests/calculations.test.mjs tests/settings.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.3",

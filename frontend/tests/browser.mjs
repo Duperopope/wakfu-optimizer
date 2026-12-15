@@ -35,18 +35,33 @@ try {
   await page.getByRole('dialog',{name:'Choisir l’emplacement de l’anneau'}).waitFor();
   await page.getByRole('button',{name:/Anneau gauche/}).click();
   await page.getByRole('button',{name:'Retirer '+ring.name,exact:true}).waitFor();
+  await page.getByRole('button',{name:'Bonus de Guilde',exact:true}).click();
+  await page.getByRole('button',{name:'Enchantements',exact:true}).click();
+  await page.getByRole('button',{name:/^Priorité Feu/}).focus();await page.keyboard.press('ArrowRight');
+  await page.getByRole('button',{name:'enchantement',exact:true}).click();
+  await page.getByRole('button',{name:'Augmenter PV',exact:true}).click();
+  await page.getByRole('button',{name:'Augmenter PV',exact:true}).click();
+  await page.getByRole('button',{name:'items',exact:true}).click();
+  await page.getByRole('button',{name:'enchantement',exact:true}).click();
+  assert.match(await page.getByText('Points:',{exact:false}).innerText(),/2/);
   await page.getByRole('textbox',{name:'Nom du build'}).fill('Recette clavier');
   const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Exporter le build'}).click();const download=await pending;
-  const saved=await fs.readFile(await download.path());const model=JSON.parse(saved);assert.equal(model.name,'Recette clavier');assert.equal(model.level,220);assert.equal(model.characterClass,'cra');assert.ok(Object.values(model.equipment).includes(item.id));
+  const saved=await fs.readFile(await download.path());const model=JSON.parse(saved);assert.equal(model.name,'Recette clavier');assert.equal(model.level,220);assert.equal(model.characterClass,'cra');assert.ok(Object.values(model.equipment).includes(item.id));assert.equal(model.version,2);assert.deepEqual(model.settings.bonusIds,[1]);assert.equal(model.settings.enchantEnabled,true);assert.equal(model.settings.elementPriority[1],'fire');assert.equal(model.settings.runes.helmet.HP,2);
   await page.reload();await page.getByText(/items affiches/).waitFor();
   await page.getByLabel('Importer un build',{exact:true}).setInputFiles({name:'build.json',mimeType:'application/json',buffer:saved});
   await page.getByText('Build importé.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('textbox',{name:'Nom du build'}).inputValue(),'Recette clavier');
+  assert.equal(await page.getByRole('button',{name:'Bonus de Guilde',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('button',{name:'Enchantements',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button',{name:'enchantement',exact:true}).click();
+  assert.match(await page.getByText('Points:',{exact:false}).innerText(),/2/);
+  await page.getByRole('button',{name:'items',exact:true}).click();
   const remove=page.getByRole('button',{name:'Retirer '+item.name,exact:true});await remove.focus();await page.keyboard.press('Enter');assert.equal(await remove.count(),0);
   await page.getByLabel('Importer un build',{exact:true}).setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...model,level:999}))});
   await page.getByText('Format de build invalide.',{exact:true}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Nom du build'}).inputValue(),'Recette clavier');
   for (const [buffer,message] of [
     [Buffer.alloc(20001,32),'Fichier trop volumineux.'],
+    [Buffer.from(JSON.stringify({...model,settings:{...model.settings,runes:{helmet:{HP:999}}}})),'Réglages du build invalides.'],
     [Buffer.from(JSON.stringify({...model,equipment:{helmet:999999999}})),'Objet incompatible ou absent des données.'],
     [Buffer.from(JSON.stringify({...model,equipment:{invalid:1}})),'Emplacement invalide.']
   ]) {
@@ -54,6 +69,15 @@ try {
     await page.getByText(message,{exact:true}).waitFor();
     assert.equal(await page.getByRole('textbox',{name:'Nom du build'}).inputValue(),'Recette clavier');
   }
+  const checkDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Exporter le build'}).click();
+  const unchanged=JSON.parse(await fs.readFile(await (await checkDownload).path()));
+  assert.deepEqual(unchanged.settings,model.settings,'Invalid imports must preserve all settings');
+  const legacy={...model,version:1};delete legacy.settings;
+  await page.getByLabel('Importer un build',{exact:true}).setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+  await page.getByText('Build v1 importé avec les réglages par défaut.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Bonus de Guilde',exact:true}).getAttribute('aria-pressed'),'false');
+  assert.equal(await page.getByRole('button',{name:'Enchantements',exact:true}).getAttribute('aria-pressed'),'false');
   await page.getByRole('button',{name:'Choisir une classe',exact:true}).click();await page.keyboard.press('Escape');assert.equal(await page.locator('dialog[open]').count(),0);
   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
   const violations=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});
