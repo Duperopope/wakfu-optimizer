@@ -57,3 +57,7 @@ Les bonus temporaires, les enchantements, les favoris et la priorité élémenta
 Depuis `frontend/`, installer le navigateur de test avec `npx playwright install chromium`. Construire avec `npm run build`, puis démarrer `npm run start -- --hostname 127.0.0.1 --port 18927`. Dans un deuxième terminal, lancer `npm run test:browser`. Pour un autre port, définir `TEST_URL` avec l’origine locale du serveur.
 
 La recette vérifie les largeurs 390 et 1440 pixels, la recherche, l’affichage progressif des objets, la sélection de classe au clavier, le niveau, l’équipement et son retrait, l’export puis l’import et le rejet d’un fichier invalide. Elle contrôle également les erreurs JavaScript et les règles WCAG A/AA automatisables avec axe-core. Ces tests bloquent les requêtes vers les services externes, dont les illustrations distantes. Les images indisponibles utilisent un substitut accessible sans boucle de tentatives réseau. Une recette humaine avec lecteur d’écran reste à effectuer.
+
+## Préparation de la version d’essai 0.1.1
+
+La [notice de distribution source](frontend/DISTRIBUTION.md) décrit le lot frontend, sa préparation et sa recette après extraction. Cette préparation ne signifie pas qu’une release publique est disponible. La redistribution des données et icônes de jeu nécessite une clarification des droits avant publication. Le workflow de contrôle vérifie aussi les calculs couverts et les parcours navigateur sans API externe.

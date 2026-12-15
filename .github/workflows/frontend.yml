@@ -27,7 +27,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev
       - run: npm run lint
+      - run: npm run test:calculations
+      - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Vérifier le chargement depuis un clone vierge
         run: |
@@ -36,3 +39,4 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:35481/ -o /dev/null
           node --test tests/data.test.mjs
+          TEST_URL=http://127.0.0.1:35481 npm run test:browser

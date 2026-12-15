@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 function request(file) {
-  const url = new URL("http://127.0.0.1:35481/api/data");
+  const url = new URL("/api/data", process.env.TEST_URL || "http://127.0.0.1:35481");
   url.searchParams.set("file", file);
   return fetch(url, { signal: AbortSignal.timeout(15000), redirect: "error" });
 }
