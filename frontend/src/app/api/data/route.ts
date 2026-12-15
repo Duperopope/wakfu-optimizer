@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 
 const DATA_DIR = join(process.cwd(), "..", "data", "wakfuli");
+const PUBLIC_DATA_DIR = join(process.cwd(), "public", "data");
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -12,7 +13,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Invalid file parameter" }, { status: 400 });
   }
 
-  const filePath = join(DATA_DIR, file);
+  // An explicit local file wins, including when it is malformed. Only an
+  // absent local file falls back to the snapshot shipped with the frontend.
+  const localPath = join(DATA_DIR, file);
+  const filePath = existsSync(localPath) ? localPath : join(PUBLIC_DATA_DIR, file);
 
   if (!existsSync(filePath)) {
     return NextResponse.json({ error: `File not found: ${file}` }, { status: 404 });

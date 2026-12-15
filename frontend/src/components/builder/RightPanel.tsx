@@ -217,7 +217,7 @@ function ItemsTab() {
 
       <div className="flex-1 overflow-y-auto no-scrollbar">
         {loading && <div className="flex items-center justify-center py-20 gap-3 text-primary/50"><Loader2 className="h-6 w-6 animate-spin" /><span>Chargement des items...</span></div>}
-        {error && <div className="text-center text-red-400 py-20">Erreur: {error}<br /><span className="text-sm text-primary/40">Verifie que data/wakfuli/all_items.json existe</span></div>}
+        {error && <div className="text-center text-red-400 py-20">Erreur: {error}<br /><span className="text-sm text-primary/40">Vérifiez les données locales ou le fichier public/data/all_items.json fourni avec l’interface.</span></div>}
         {!loading && !error && (
           <>
             <div className="text-xs text-primary/30 px-2 pb-1">{filteredItems.length} items affiches{allItems ? ` / ${allItems.length} total` : ""}</div>

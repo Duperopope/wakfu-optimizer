@@ -1,23 +1,19 @@
 # Wakfu Optimizer
 
-Prototype de planification de builds Wakfu. L’interface active se trouve dans `frontend/` et utilise Next.js, React et TypeScript. Elle consulte les fichiers JSON locaux du dépôt. Le clone public ne contient pas `data/wakfuli/all_items.json`, attendu par l’API. Les copies versionnées sont dans `frontend/public/data/`. Il faut préparer les données locales avant de démarrer. Les calculs et les données nécessitent une validation avec la version actuelle du jeu.
+Prototype de planification de builds Wakfu. L’interface active se trouve dans `frontend/` et utilise Next.js, React et TypeScript. Elle consulte les fichiers JSON locaux du dépôt. L’interface charge les données JSON versionnées dans `frontend/public/data/`. Un fichier de même nom placé dans `data/wakfuli/` est prioritaire pour utiliser une version locale. Les calculs et les données nécessitent une validation avec la version actuelle du jeu.
 
-Aucune release installable n’est publiée sur GitHub au contrôle du 15 décembre 2026. Le dépôt fournit du code source. Le lancement et les parcours fonctionnels de cette révision restent à vérifier.
+Aucune release installable n’est publiée sur GitHub au contrôle du 15 décembre 2026. Le dépôt fournit du code source. Le lancement local et la recherche d’objets ont été vérifiés le 15 décembre 2026 avec les données fournies.
 
 ## Préparer l’interface
 
-Utiliser Node.js 22 et npm. Depuis un clone complet du dépôt, ouvrir un terminal dans `frontend/`. Préparer les fichiers JSON locaux, sans écraser un fichier existant, puis installer les dépendances et lancer le serveur.
-
-```sh
-node -e "const fs=require('node:fs');fs.mkdirSync('../data/wakfuli',{recursive:true});for(const name of fs.readdirSync('public/data').filter(n=>n.endsWith('.json'))){const target='../data/wakfuli/'+name;if(!fs.existsSync(target))fs.copyFileSync('public/data/'+name,target)}"
-```
+Utiliser Node.js 22 et npm. Depuis un clone complet du dépôt, ouvrir un terminal dans `frontend/`, puis installer les dépendances et lancer le serveur.
 
 ```sh
 npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Consulter `http://127.0.0.1:3000`. Le dossier `data/wakfuli/` doit rester au même niveau que `frontend/`. L’API de l’interface y lit les données, elle ne lit pas les copies de `frontend/public/data/`. Copier seulement `frontend/` ne suffit donc pas pour distribuer cette application.
+Consulter `http://127.0.0.1:3000`. Aucun dossier de données supplémentaire n’est nécessaire. Pour chaque fichier, l’API cherche d’abord dans `../data/wakfuli/`, puis dans `public/data/` si le fichier local est absent. Un fichier local illisible ou JSON invalide produit une erreur explicite et ne déclenche pas de repli silencieux.
 
 ## Construire une version locale
 
@@ -29,14 +25,21 @@ npm run build
 npm run start -- --hostname 127.0.0.1
 ```
 
-Le build utilise une police Google via Next.js et demande un accès réseau à ce service. Le serveur Next.js doit conserver l’accès au dossier voisin `data/wakfuli/`. Une publication statique de ce seul dossier ne fournit pas l’API de données.
+Le build utilise une police Google via Next.js et demande un accès réseau à ce service. Le serveur Next.js doit conserver `public/data/` et, si des données locales sont utilisées, l’accès au dossier voisin `data/wakfuli/`. Une publication statique de ce seul dossier ne fournit pas l’API de données.
 
 ## Organisation
 
 - `frontend/` contient l’interface active et son API locale.
-- `data/wakfuli/` contient les données consultées par cette interface.
+- `frontend/public/data/` fournit les données versionnées de démarrage.
+- `data/wakfuli/`, facultatif, fournit les données locales prioritaires.
 - `engine/` contient le moteur Python historique, indépendant de l’interface active.
 - `app.py` est l’ancienne interface NiceGUI et contient un chemin de poste Windows spécifique. Ce fichier ne constitue pas le démarrage du projet actuel.
 - `wakfu-dev-extension-v5/` est un outil de développement historique. Il n’est pas requis pour consulter le planificateur.
 
 Consulter [l’architecture](ARCHITECTURE.md) pour les détails techniques et [le profil de Samir Medjaher](https://duperopope.github.io/SamirMedjaher/) pour les autres projets.
+
+## Vérifications du chargement des données
+
+Sur un clone sans `data/wakfuli/`, le serveur local a chargé 7 686 objets et la recherche d’un objet a fonctionné dans Chromium sans accès aux services applicatifs externes. Le fichier local prioritaire, le repli public, le rejet des noms invalides, le fichier introuvable et le JSON local malformé ont également été vérifiés.
+
+La vérification TypeScript signale encore deux erreurs préexistantes dans `LeftPanel.tsx` et `RightPanel.tsx`. La compilation de production complète reste à corriger et valider. Une police locale `Bagnard.otf` manque également et utilise la police de secours. La validation présente porte sur le chargement et la consultation des objets, pas sur l’exactitude des calculs de builds.
