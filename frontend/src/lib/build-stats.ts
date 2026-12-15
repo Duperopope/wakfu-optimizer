@@ -83,9 +83,7 @@ export function computeStats(build: BuildState): ComputedStats {
     const eq = build.equipment[slot];
     if (!eq || !eq.item) continue;
     const item = eq.item;
-    if (!item.effects) continue;
-
-    for (const eff of item.effects) {
+    for (const eff of item.effects ?? []) {
       const t = eff.type;
       const v = eff.value;
       if (t === "HP") s.HP += v;
@@ -127,6 +125,13 @@ export function computeStats(build: BuildState): ComputedStats {
       else if (t === "ARMOR_GIVEN") s.ARMOR_GIVEN += v;
       else if (t === "ARMOR_RECEIVED") s.ARMOR_RECEIVED += v;
       else if (t === "INDIRECT_DMG") s.INDIRECT_DMG += v;
+    }
+    // Manual net bonuses: no rune conversion or game-rule inference.
+    if (build.settings.enchantEnabled) {
+      const manual = build.settings.runes[slot] ?? {};
+      for (const key of ["HP", "DODGE", "TACKLE", "INIT", "WILLPOWER", "WISDOM", "PROSPECTION", "DMG_IN_PERCENT"] as const) {
+        s[key] += manual[key] ?? 0;
+      }
     }
   }
   return s;

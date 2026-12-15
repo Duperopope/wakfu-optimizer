@@ -359,11 +359,11 @@ function EnchantsTab() {
 
   return (
     <div className="bg-bg-darker flex h-full flex-col p-3">
-      <p className="text-sm text-primary/75 mb-3">Ces réglages sont sauvegardés avec le build. Leur contribution aux statistiques globales reste à implémenter.</p>
+      <p className="text-sm text-primary/75 mb-3">Bonus manuels : saisissez vous-même les bonus nets de statistiques, sans inclure les effets déjà présents sur l’objet. Ils sont ajoutés une seule fois aux totaux lorsque « Enchantements » est activé et que l’emplacement est équipé. Aucune conversion de rune ni règle du jeu n’est calculée. Les limites de saisie de ce prototype (10 ou 20) ne représentent pas des limites du jeu. Les valeurs sont sauvegardées avec le build.</p>
       {/* Selection du slot */}
       <div className="mb-3">
         <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">
-          Slot à enchanter
+          Emplacement des bonus manuels
         </div>
         <div className="grid grid-cols-4 gap-1">
           {RUNE_SLOTS.map(rs => {
@@ -403,13 +403,13 @@ function EnchantsTab() {
             {itemName ?? <span className="text-neutral-500 italic">Aucun objet équipé</span>}
           </div>
           <div className="text-xs text-neutral-500">
-            Points: <span className={`font-bold ${totalRunePoints > 0 ? "text-cyan-wakfuli" : "text-neutral-600"}`}>{totalRunePoints}</span>
+            Somme des bonus: <span className={`font-bold ${totalRunePoints > 0 ? "text-cyan-wakfuli" : "text-neutral-600"}`}>{totalRunePoints}</span>
           </div>
         </div>
 
         {!equippedItem ? (
           <div className="flex items-center justify-center py-16 text-neutral-500 text-sm">
-            Équipe un objet dans ce slot pour l&apos;enchanter
+            Équipez un objet pour appliquer les bonus manuels de cet emplacement.
           </div>
         ) : (
           <div className="space-y-1">

@@ -32,7 +32,7 @@ Sous PowerShell, définir `$env:TEST_URL = 'http://127.0.0.1:35481'` puis exécu
 
 ## Sauvegarde
 
-L’export JSON préserve le nom, la classe, le niveau et les identifiants des objets équipés. L’import limite la taille à 20 ko et retrouve les objets dans le catalogue installé. Un import invalide préserve le build courant. Le format v2 conserve également les bonus, les runes par emplacement, l’activation des enchantements, les priorités élémentaires, le favori et la préférence locale de visibilité. Les fichiers v1 restent acceptés : les réglages absents prennent les valeurs par défaut, avec un message explicite. Les valeurs de runes sont mémorisées mais leur contribution aux statistiques globales reste à implémenter. Aucun partage en ligne n’est effectué.
+L’export JSON préserve le nom, la classe, le niveau et les identifiants des objets équipés. L’import limite la taille à 20 ko et retrouve les objets dans le catalogue installé. Un import invalide préserve le build courant. Le format v2 conserve également les bonus, les runes par emplacement, l’activation des enchantements, les priorités élémentaires, le favori et la préférence locale de visibilité. Les fichiers v1 restent acceptés : les réglages absents prennent les valeurs par défaut, avec un message explicite. Les saisies sont des bonus nets manuels, ajoutés une seule fois aux statistiques si Enchantements est activé et l’emplacement équipé, même sans effets sur l’objet. Les emplacements vides ne contribuent pas. Ne recopiez pas les effets déjà présents sur l’objet. Aucune conversion de rune ni règle du jeu n’est déduite ; les limites de saisie 10/20 appartiennent au prototype. Aucun partage en ligne n’est effectué.
 
 ## Contenu et licences
 

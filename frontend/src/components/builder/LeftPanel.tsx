@@ -278,7 +278,7 @@ export function LeftPanel() {
             return (
               <div key={s.key} className="flex flex-col items-center flex-1 min-w-0">
                 <AssetImage src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-5 h-5" />
-                <span className={`text-lg font-bold tabular-nums leading-none mt-0.5 ${s.colorClass}`}>{val}</span>
+                <span data-stat={s.key} className={`text-lg font-bold tabular-nums leading-none mt-0.5 ${s.colorClass}`}>{val}</span>
                 <span className="text-[9px] text-neutral-500 mt-0.5">{s.label}</span>
               </div>
             );
