@@ -25,7 +25,7 @@ npm run build
 npm run start -- --hostname 127.0.0.1
 ```
 
-Le build utilise une police Google via Next.js et demande un accès réseau à ce service. Le serveur Next.js doit conserver `public/data/` et, si des données locales sont utilisées, l’accès au dossier voisin `data/wakfuli/`. Une publication statique de ce seul dossier ne fournit pas l’API de données.
+La construction utilise les polices système et ne télécharge aucune police. Le serveur Next.js doit conserver `public/data/` et, si des données locales sont utilisées, l’accès au dossier voisin `data/wakfuli/`. Une publication statique de ce seul dossier ne fournit pas l’API de données.
 
 ## Organisation
 
@@ -42,4 +42,6 @@ Consulter [l’architecture](ARCHITECTURE.md) pour les détails techniques et [l
 
 Sur un clone sans `data/wakfuli/`, le serveur local a chargé 7 686 objets et la recherche d’un objet a fonctionné dans Chromium sans accès aux services applicatifs externes. Le fichier local prioritaire, le repli public, le rejet des noms invalides, le fichier introuvable et le JSON local malformé ont également été vérifiés.
 
-La vérification TypeScript signale encore deux erreurs préexistantes dans `LeftPanel.tsx` et `RightPanel.tsx`. La compilation de production complète reste à corriger et valider. Une police locale `Bagnard.otf` manque également et utilise la police de secours. La validation présente porte sur le chargement et la consultation des objets, pas sur l’exactitude des calculs de builds.
+La compilation de production, la vérification TypeScript et le contrôle ESLint réussissent. ESLint conserve 20 avertissements, notamment sur des imports inutilisés et les balises d’image. Le serveur de production construit a été testé dans Chromium avec les mêmes données et scénarios que ci-dessus. Les polices système remplacent les dépendances aux polices absentes ou distantes.
+
+La validation porte sur le chargement et la consultation des objets. L’exactitude des calculs de builds et une recette complète d’accessibilité restent à vérifier. Les illustrations distantes sont bloquées pendant les tests et ne sont donc pas validées.

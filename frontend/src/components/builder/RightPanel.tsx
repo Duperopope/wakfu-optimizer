@@ -389,7 +389,7 @@ function EnchantsTab() {
               >
                 <img
                   src={hasItem
-                    ? `https://cdn.wakfuli.com/items/${(build.equipment[rs.slot as keyof typeof build.equipment]?.item as { image_id?: number })?.image_id}.webp`
+                    ? `https://cdn.wakfuli.com/items/${build.equipment[rs.slot as keyof typeof build.equipment]?.item.image_id}.webp`
                     : `https://cdn.wakfuli.com/placeholders/${rs.slot}.webp`
                   }
                   alt={rs.label}

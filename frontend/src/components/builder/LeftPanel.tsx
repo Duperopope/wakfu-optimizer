@@ -128,8 +128,9 @@ export function LeftPanel() {
 
   const totalStats = useMemo(() => {
     const merged: Record<string, number> = {};
+    const statValues = new Map(Object.entries(stats));
     for (const k of allStatKeys) {
-      merged[k] = (stats as Record<string, number>)[k] ?? 0;
+      merged[k] = statValues.get(k) ?? 0;
     }
     for (const b of bonuses) {
       if (!b.active) continue;

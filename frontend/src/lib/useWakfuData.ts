@@ -9,14 +9,10 @@ export function useWakfuData<T>(file: string): {
   loading: boolean;
   error: string | null;
 } {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ file: string; data: T | null; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     fetch(`${API_BASE}?file=${encodeURIComponent(file)}`)
       .then((res) => {
@@ -24,17 +20,15 @@ export function useWakfuData<T>(file: string): {
         return res.json();
       })
       .then((json) => {
-        if (!cancelled) setData(json);
+        if (!cancelled) setResult({ file, data: json, error: null });
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setResult({ file, data: null, error: err.message });
       });
 
     return () => { cancelled = true; };
   }, [file]);
 
-  return { data, loading, error };
+  if (result?.file !== file) return { data: null, loading: true, error: null };
+  return { data: result.data, loading: false, error: result.error };
 }

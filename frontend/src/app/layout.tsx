@@ -1,14 +1,6 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
-
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-ibm-plex-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Wakfu Optimizer | Build Planner",
@@ -30,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning className="min-h-screen flex flex-col">
       <body
-        className={`${ibmPlexSans.variable} font-sans bg-bg-darker text-primary antialiased flex-1 flex flex-col overflow-hidden`}
+        className={"font-sans bg-bg-darker text-primary antialiased flex-1 flex flex-col overflow-hidden"}
       >
         <ThemeProvider
           attribute="class"
