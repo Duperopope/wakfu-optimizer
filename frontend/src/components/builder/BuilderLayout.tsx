@@ -36,18 +36,19 @@ export function BuilderLayout() {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <a className="skip-link" href="#builder">Aller au planificateur</a>
       <Navbar />
       <div className="flex-1 min-h-0 flex flex-col">
-        <main className="h-[calc(100vh-50px)] overflow-hidden">
+        <main id="builder" className="builder-main h-[calc(100vh-50px)] overflow-hidden">
           <div
-            className="flex h-full w-full"
+            className="builder-columns flex h-full w-full"
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
           >
             {/* --- Panneau gauche: Stats --- */}
             <div
-              className="flex flex-col min-h-0 overflow-hidden"
+              className="builder-stats flex flex-col min-h-0 overflow-hidden"
               style={{ width: `${leftWidth}%`, flexShrink: 0 }}
             >
               <LeftPanel />
@@ -55,8 +56,21 @@ export function BuilderLayout() {
 
             {/* --- Separateur draggable --- */}
             <div
+              role="separator"
+              aria-label="Largeur du panneau des statistiques"
+              aria-orientation="vertical"
+              aria-valuenow={leftWidth}
+              aria-valuemin={18}
+              aria-valuemax={50}
+              tabIndex={0}
+              onKeyDown={event => {
+                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                  event.preventDefault();
+                  setLeftWidth(value => Math.min(50, Math.max(18, value + (event.key === "ArrowRight" ? 2 : -2))));
+                }
+              }}
               onMouseDown={handleMouseDown}
-              className={`relative flex-shrink-0 w-[6px] cursor-col-resize group ${
+              className={`builder-separator relative flex-shrink-0 w-[6px] cursor-col-resize group ${
                 dragging ? "bg-cyan-wakfuli/40" : "bg-border hover:bg-cyan-wakfuli/30"
               } transition-colors`}
             >
@@ -64,7 +78,7 @@ export function BuilderLayout() {
             </div>
 
             {/* --- Panneau droit: Equipement --- */}
-            <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+            <div className="builder-items flex-1 min-w-0 flex flex-col overflow-hidden">
               <RightPanel />
             </div>
           </div>

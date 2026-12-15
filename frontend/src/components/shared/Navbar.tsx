@@ -1,12 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Languages,
-  User,
-  Copy,
-} from "lucide-react";
-
 function WakfuLogo() {
   return (
     <svg width="30" height="34" viewBox="0 0 30 34" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -43,52 +37,10 @@ function WakfuLogo() {
   );
 }
 
-function DiscordIcon() {
-  return (
-    <svg width="38" height="30" viewBox="0 0 38 30" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-8 w-8">
-      <path d="M32.016 3.17C29.552 2.043 26.951 1.241 24.28.79c-.365.654-.696 1.326-.991 2.015a25.7 25.7 0 0 0-8.586 0A18 18 0 0 0 13.71.79C11.037 1.246 8.435 2.048 5.968 3.176 1.072 10.42-.255 17.484.408 24.448A26.3 26.3 0 0 0 9.897 29.21c.769-1.033 1.448-2.13 2.033-3.277a16.5 16.5 0 0 1-3.2-1.537c.269-.195.531-.395.785-.6 6.007 2.825 12.962 2.825 18.97 0 .257.21.52.41.786.6a16.5 16.5 0 0 1-3.202 1.54 19 19 0 0 0 2.033 3.274 26.2 26.2 0 0 0 9.495-4.76c.779-8.076-1.331-15.076-5.576-21.28ZM12.771 20.165c-1.849 0-3.378-1.679-3.378-3.742s1.475-3.758 3.371-3.758 3.414 1.693 3.38 3.758c-.033 2.065-1.49 3.742-3.373 3.742Zm12.459 0c-1.853 0-3.374-1.679-3.374-3.742s1.475-3.758 3.374-3.758c1.898 0 3.404 1.693 3.371 3.758-.033 2.065-1.485 3.742-3.371 3.742Z" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function Navbar() {
-  return (
-    <nav className="flex h-[50px] items-center justify-between bg-bg-light p-4">
-      <div className="flex items-center gap-16">
-        <Link
-          href="/"
-          className="ml-8 text-2xl flex gap-2 font-bold items-center cursor-pointer text-cyan-wakfuli font-bagnard"
-        >
-          <WakfuLogo />
-          WAKFU OPTIMIZER
-        </Link>
-        <Link
-          href="/builder"
-          className="relative flex items-center justify-center text-base font-bold text-primary/75 transition-colors hover:text-primary"
-        >
-          BUILDER
-        </Link>
-      </div>
-      <div className="flex items-center gap-8">
-        <button className="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-wakfuli/10 to-cyan-wakfuli/5 border border-cyan-wakfuli/30 hover:border-cyan-wakfuli/60 transition-all duration-200 text-cyan-wakfuli font-semibold text-sm">
-          <span className="text-xs opacity-75">Code createur</span>
-          <span className="tracking-wider">CUSTOM</span>
-          <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100 transition-opacity" />
-        </button>
-        <button className="cursor-pointer h-8 w-8 items-center justify-center rounded-full text-primary/75 transition-colors hover:text-primary">
-          <Languages />
-        </button>
-        <Link
-          href="https://discord.gg/your-server"
-          target="_blank"
-          className="relative flex items-center justify-center text-base font-bold text-primary/75 transition-colors hover:text-primary"
-        >
-          <DiscordIcon />
-        </Link>
-        <button className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors hover:bg-primary/20">
-          <User />
-        </button>
-      </div>
-    </nav>
-  );
+  return <nav aria-label="Navigation principale" className="site-nav">
+    <Link href="/" className="site-brand"><WakfuLogo /><span>WAKFU OPTIMIZER</span></Link>
+    <a href="#catalogue" className="text-sm underline">Parcourir les objets</a>
+    <a href="https://github.com/Duperopope/wakfu-optimizer" className="text-sm underline">Code source</a>
+  </nav>;
 }

@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const raw = readFileSync(filePath, "utf-8");
     const data = JSON.parse(raw);
     return NextResponse.json(data);
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "Failed to parse file" }, { status: 500 });
   }
 }

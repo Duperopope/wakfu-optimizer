@@ -42,6 +42,18 @@ Consulter [l’architecture](ARCHITECTURE.md) pour les détails techniques et [l
 
 Sur un clone sans `data/wakfuli/`, le serveur local a chargé 7 686 objets et la recherche d’un objet a fonctionné dans Chromium sans accès aux services applicatifs externes. Le fichier local prioritaire, le repli public, le rejet des noms invalides, le fichier introuvable et le JSON local malformé ont également été vérifiés.
 
-La compilation de production, la vérification TypeScript et le contrôle ESLint réussissent. ESLint conserve 20 avertissements, notamment sur des imports inutilisés et les balises d’image. Le serveur de production construit a été testé dans Chromium avec les mêmes données et scénarios que ci-dessus. Les polices système remplacent les dépendances aux polices absentes ou distantes.
+La compilation de production, la vérification TypeScript et le contrôle ESLint réussissent. ESLint ne signale plus d’erreur ni d’avertissement. L’audit npm des dépendances de production ne signale aucune vulnérabilité connue au contrôle du 15 décembre 2026 après mise à jour vers Next.js 16.5.1. Le serveur de production construit a été testé dans Chromium avec les mêmes données et scénarios que ci-dessus. Les polices système remplacent les dépendances aux polices absentes ou distantes.
 
 La validation porte sur le chargement et la consultation des objets. L’exactitude des calculs de builds et une recette complète d’accessibilité restent à vérifier. Les illustrations distantes sont bloquées pendant les tests et ne sont donc pas validées.
+
+## Sauvegarder et reprendre un build
+
+« Exporter le build » télécharge un fichier JSON local contenant le nom, la classe, le niveau et les identifiants des objets équipés. « Importer un build » restaure ces informations depuis les données d’objets installées. L’import limite la taille à 20 ko et vérifie le format et la compatibilité des emplacements avant de modifier le build courant. Un fichier invalide laisse le build courant intact.
+
+Les bonus temporaires, les enchantements, les favoris et la priorité élémentaire ne sont pas inclus dans ce fichier. Aucun partage en ligne n’est effectué. Les commandes de partage, de compte ou de communauté qui ne disposaient pas d’un parcours fonctionnel ont été retirées ou désactivées.
+
+## Contrôles de l’interface
+
+Depuis `frontend/`, installer le navigateur de test avec `npx playwright install chromium`. Construire avec `npm run build`, puis démarrer `npm run start -- --hostname 127.0.0.1 --port 18927`. Dans un deuxième terminal, lancer `npm run test:browser`. Pour un autre port, définir `TEST_URL` avec l’origine locale du serveur.
+
+La recette vérifie les largeurs 390 et 1440 pixels, la recherche, l’affichage progressif des objets, la sélection de classe au clavier, le niveau, l’équipement et son retrait, l’export puis l’import et le rejet d’un fichier invalide. Elle contrôle également les erreurs JavaScript et les règles WCAG A/AA automatisables avec axe-core. Ces tests bloquent les requêtes vers les services externes, dont les illustrations distantes. Les images indisponibles utilisent un substitut accessible sans boucle de tentatives réseau. Une recette humaine avec lecteur d’écran reste à effectuer.

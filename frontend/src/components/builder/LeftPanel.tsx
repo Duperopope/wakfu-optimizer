@@ -1,5 +1,7 @@
 "use client";
 
+import { AssetImage } from "@/components/shared/AssetImage";
+
 import React, { useState, useCallback, useMemo, useRef } from "react";
 import { useBuild } from "@/lib/BuildContext";
 import { ClassSelector } from "@/components/builder/ClassSelector";
@@ -106,12 +108,13 @@ const VIS_COLORS: Record<string, string> = { "public": "#64dc29", "link-only": "
 // ---- Composant ----
 
 export function LeftPanel() {
-  const { build, stats, setName } = useBuild();
+  const { build, stats, setName, restoreBuild } = useBuild();
   const [bonuses, setBonuses] = useState<Bonus[]>(() =>
     DEFAULT_BONUSES.map(b => ({ ...b, stats: { ...b.stats } }))
   );
   const [visibility, setVisibility] = useState<"public" | "link-only" | "private">("private");
   const [isFav, setIsFav] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState("");
   const [enchantEnabled, setEnchantEnabled] = useState(false);
   const [elementOrder, setElementOrder] = useState<ElementDef[]>([...ELEMENTS]);
@@ -158,14 +161,6 @@ export function LeftPanel() {
     try { await navigator.clipboard.writeText(txt); flash("Build copi\u00e9 !"); } catch { flash("Erreur copie"); }
   }, [build, totalStats, flash]);
 
-  const onLink = useCallback(() => {
-    try {
-      const payload = btoa(encodeURIComponent(JSON.stringify({ name: build.name, level: build.level, class: build.characterClass })));
-      const url = `${window.location.origin}/builder?b=${payload}`;
-      navigator.clipboard.writeText(url).then(() => flash("Lien copi\u00e9 !"), () => flash("Lien g\u00e9n\u00e9r\u00e9"));
-    } catch { flash("Erreur lien"); }
-  }, [build, flash]);
-
   const onVis = useCallback(() => {
     setVisibility(prev => VIS_CYCLE[(VIS_CYCLE.indexOf(prev) + 1) % VIS_CYCLE.length]);
   }, []);
@@ -209,7 +204,7 @@ export function LeftPanel() {
       <div className="p-3 border-b border-border">
         <ClassSelector />
         <div className="mt-2">
-          <input type="text" value={build.name} onChange={e => setName(e.target.value)}
+          <input aria-label="Nom du build" maxLength={120} type="text" value={build.name} onChange={e => setName(e.target.value)}
             className="w-full bg-transparent text-primary font-bold text-base outline-none border-b border-transparent hover:border-border-light focus:border-cyan-wakfuli transition-colors truncate"
             placeholder="Nom du build..." spellCheck={false} />
         </div>
@@ -218,7 +213,7 @@ export function LeftPanel() {
             className="flex-1 flex items-center justify-center py-1.5 rounded-md bg-bg-lighter border border-border text-neutral-400 hover:text-primary hover:border-border-light transition-colors cursor-pointer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
           </button>
-          <button onClick={onLink} title="Copier le lien de partage"
+          <button disabled title="Partage de build indisponible"
             className="flex-1 flex items-center justify-center py-1.5 rounded-md bg-bg-lighter border border-border text-neutral-400 hover:text-primary hover:border-border-light transition-colors cursor-pointer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
           </button>
@@ -235,9 +230,29 @@ export function LeftPanel() {
         </div>
       </div>
 
+      <div className="p-3 flex flex-wrap gap-3">
+        <p className="w-full text-xs text-primary/75">Sauvegarde locale du nom, de la classe, du niveau et des objets équipés. Les bonus et enchantements restent temporaires.</p>
+        <button className="border border-border rounded px-3 py-2" onClick={() => {
+          const equipment = Object.fromEntries(Object.entries(build.equipment).filter(([, value]) => value).map(([slot, value]) => [slot, value!.item.id]));
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, name: build.name, characterClass: build.characterClass, level: build.level, equipment }, null, 2)], { type: "application/json" }));
+          const link = document.createElement("a"); link.href = url; link.download = "wakfu-build.json"; link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }}>Exporter le build</button>
+        <label className="text-sm">Importer un build
+          <input aria-label="Importer un build" className="block w-full max-w-[250px] text-sm" type="file" accept=".json,application/json" disabled={importing} onChange={async event => {
+            const input = event.currentTarget; const file = input.files?.[0]; if (!file) return;
+            setImporting(true);
+            try {
+              if (file.size > 20000) throw new Error("Fichier trop volumineux.");
+              await restoreBuild(await file.text()); flash("Build importé.");
+            } catch (error) { flash(error instanceof Error ? error.message : "Import impossible."); }
+            finally { setImporting(false); input.value = ""; }
+          }} />
+        </label>
+      </div>
       {/* TOAST */}
       {toast && (
-        <div className="mx-3 mt-2 px-3 py-1.5 bg-green-500/10 border border-green-500/20 rounded-md text-xs text-green-400 text-center animate-pulse">{toast}</div>
+        <div role="status" className="mx-3 mt-2 px-3 py-1.5 bg-bg-light border border-border rounded-md text-sm text-primary text-center animate-pulse">{toast}</div>
       )}
 
       {/* ═══════════ ZONE 2 : BONUS + ENCHANTEMENTS ═══════════ */}
@@ -249,7 +264,7 @@ export function LeftPanel() {
                 ? "bg-cyan-wakfuli/10 border-cyan-wakfuli/30 text-cyan-wakfuli"
                 : "bg-bg-lighter border-border text-neutral-500 hover:text-primary hover:border-border-light"
             }`}>
-            <img src={`/icons/bonuses/${b.icon}.png`} alt={b.label} className="w-5 h-5" style={{ transform: `scale(${b.iconScale})`, transformOrigin: "center" }} />
+            <AssetImage src={`/icons/bonuses/${b.icon}.png`} alt={b.label} className="w-5 h-5" style={{ transform: `scale(${b.iconScale})`, transformOrigin: "center" }} />
           </button>
         ))}
         <div className="flex-1" />
@@ -275,7 +290,7 @@ export function LeftPanel() {
             const val = totalStats[s.key] ?? 0;
             return (
               <div key={s.key} className="flex flex-col items-center flex-1 min-w-0">
-                <img src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-5 h-5" />
+                <AssetImage src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-5 h-5" />
                 <span className={`text-lg font-bold tabular-nums leading-none mt-0.5 ${s.colorClass}`}>{val}</span>
                 <span className="text-[9px] text-neutral-500 mt-0.5">{s.label}</span>
               </div>
@@ -298,16 +313,23 @@ export function LeftPanel() {
           {elementOrder.map((el, idx) => {
             const masteryVal = totalStats[el.masteryKey] ?? 0;
             return (
-              <div key={el.key}
+              <button key={el.key}
+                aria-label={`Priorité ${el.label}, position ${idx + 1}. Flèches gauche et droite pour déplacer.`}
+                onKeyDown={event => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                  event.preventDefault();
+                  const target = Math.min(elementOrder.length - 1, Math.max(0, idx + (event.key === "ArrowRight" ? 1 : -1)));
+                  setElementOrder(previous => { const next = [...previous]; [next[idx], next[target]] = [next[target], next[idx]]; return next; });
+                }}
                 draggable
                 onDragStart={() => handleDragStart(idx)}
                 onDragEnter={() => handleDragEnter(idx)}
                 onDragEnd={handleDragEnd}
                 onDragOver={e => e.preventDefault()}
                 className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded border cursor-grab active:cursor-grabbing transition-all ${el.bgClass}`}>
-                <img src={`/icons/stats/${el.masteryKey}.webp`} alt={el.label} className="w-5 h-5" />
+                <AssetImage src={`/icons/stats/${el.masteryKey}.webp`} alt={el.label} className="w-5 h-5" />
                 <span className={`text-sm font-bold tabular-nums ${el.colorClass}`}>{masteryVal}</span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -323,7 +345,7 @@ export function LeftPanel() {
             const val = totalStats[el.key] ?? 0;
             return (
               <div key={el.key} className="flex items-center gap-1 flex-1 justify-center">
-                <img src={`/icons/stats/${el.key}.webp`} alt={el.label} className="w-4 h-4" />
+                <AssetImage src={`/icons/stats/${el.key}.webp`} alt={el.label} className="w-4 h-4" />
                 <span className={`text-sm font-semibold tabular-nums ${val > 0 ? el.colorClass : val < 0 ? "text-negative" : "text-neutral-600"}`}>{val}%</span>
               </div>
             );
@@ -342,7 +364,7 @@ export function LeftPanel() {
                 const hasVal = val !== 0;
                 return (
                   <div key={s.key} className="flex flex-col items-center py-1.5 px-0.5 rounded transition-colors hover:bg-bg-lighter/50" title={s.label}>
-                    <img src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-5 h-5" />
+                    <AssetImage src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-5 h-5" />
                     <span className={`text-base font-bold tabular-nums leading-tight mt-0.5 ${hasVal ? (val > 0 ? "text-primary" : "text-negative") : "text-neutral-600"}`}>{val}{s.suffix ?? ""}</span>
                     <span className={`text-[8px] leading-tight text-center mt-0.5 ${hasVal ? "text-neutral-400" : "text-neutral-600"}`}>{s.label}</span>
                   </div>
@@ -374,7 +396,7 @@ export function LeftPanel() {
             const val = totalStats[s.key] ?? 0;
             return (
               <div key={s.key} className="flex items-center gap-2 py-0.5">
-                <img src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-4 h-4 flex-shrink-0" />
+                <AssetImage src={`/icons/stats/${s.key}.webp`} alt={s.label} className="w-4 h-4 flex-shrink-0" />
                 <span className="text-xs text-neutral-400 truncate flex-1">{s.label}</span>
                 <span className={`text-xs tabular-nums font-semibold ${val > 0 ? "text-positive" : val < 0 ? "text-negative" : "text-neutral-600"}`}>{val}{s.suffix ?? ""}</span>
               </div>

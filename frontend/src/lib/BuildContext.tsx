@@ -8,8 +8,8 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
-import type { WakfuClass, EquipmentSlot, WakfuItem } from "@/types/wakfu";
-import { CLASSES } from "@/types/wakfu";
+import type { WakfuClass, WakfuItem } from "@/types/wakfu";
+import { CLASSES, SLOT_ORDER, POSITION_TO_SLOT } from "@/types/wakfu";
 
 interface EquippedItem {
   slotIndex: number;
@@ -68,6 +68,7 @@ interface ComputedStats {
 interface BuildContextType {
   build: BuildState;
   stats: ComputedStats;
+  restoreBuild: (text: string) => Promise<void>;
   setName: (name: string) => void;
   setClass: (cls: WakfuClass) => void;
   setLevel: (level: number) => void;
@@ -199,9 +200,29 @@ export function BuildProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const restoreBuild = useCallback(async (text: string) => {
+    if (text.length > 20000) throw new Error("Fichier trop volumineux.");
+    const saved = JSON.parse(text);
+    if (!saved || saved.version !== 1 || typeof saved.name !== "string" || saved.name.length > 120 || !CLASSES.includes(saved.characterClass) || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > 230 || !saved.equipment || typeof saved.equipment !== "object" || Array.isArray(saved.equipment)) throw new Error("Format de build invalide.");
+    const entries = Object.entries(saved.equipment);
+    if (entries.length > SLOT_ORDER.length) throw new Error("Trop d’emplacements.");
+    const response = await fetch("/api/data?file=all_items.json");
+    if (!response.ok) throw new Error("Données des objets indisponibles.");
+    const items: WakfuItem[] = await response.json();
+    const equipment: BuildState["equipment"] = {};
+    for (const [slot, id] of entries) {
+      if (!SLOT_ORDER.some(value => value === slot) || !Number.isInteger(id)) throw new Error("Emplacement invalide.");
+      const item = items.find(value => value.id === id);
+      if (!item || !item.equipment_position.some(position => POSITION_TO_SLOT[position] === slot)) throw new Error("Objet incompatible ou absent des données.");
+      equipment[slot] = { slotIndex: 0, item };
+    }
+    setBuild({ name: saved.name, characterClass: saved.characterClass, level: saved.level, equipment, activeSpells: [], passiveSpells: [] });
+    setPendingRingItem(null);
+  }, []);
+
   return (
     <BuildContext.Provider
-      value={{ build, stats, setName, setClass, setLevel, equipItem, unequipItem, pendingRingItem, setPendingRingItem }}
+      value={{ build, stats, restoreBuild, setName, setClass, setLevel, equipItem, unequipItem, pendingRingItem, setPendingRingItem }}
     >
       {children}
     </BuildContext.Provider>

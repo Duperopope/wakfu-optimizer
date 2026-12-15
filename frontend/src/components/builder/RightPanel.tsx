@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { AssetImage } from "@/components/shared/AssetImage";
+
+import { useState, useMemo, useRef, useEffect } from "react";
 import { SLOT_ORDER, RARITY_CSS, RARITY_LABELS, POSITION_TO_SLOT, type EquipmentSlot, type BuilderTab, type WakfuItem, type Rarity } from "@/types/wakfu";
 import { useWakfuData } from "@/lib/useWakfuData";
 import { useBuild } from "@/lib/BuildContext";
@@ -26,7 +28,7 @@ export function RightPanel() {
       <div className="flex justify-between bg-bg-darker border-b border-gray-700 px-4 py-5 gap-6">
         <div className="flex flex-col xl:flex-row items-center gap-4">
           <div className="flex items-center gap-2">
-            <button className="p-2 rounded-md bg-bg-light hover:bg-bg-lighter cursor-pointer border-2 border-bg-lighter text-sm">Resistances auto.</button>
+            <button disabled title="Réglage automatique indisponible" className="p-2 rounded-md bg-bg-light hover:bg-bg-lighter cursor-pointer border-2 border-bg-lighter text-sm">Resistances auto.</button>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
             {SLOT_ORDER.map((slot) => <EquipmentSlotIcon key={slot} slot={slot} />)}
@@ -66,6 +68,11 @@ export function RightPanel() {
 
 function RingSlotModal() {
   const { pendingRingItem, setPendingRingItem, equipItem } = useBuild();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (pendingRingItem) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [pendingRingItem]);
   if (!pendingRingItem) return null;
 
   const handlePick = (slot: "ring-left" | "ring-right") => {
@@ -74,27 +81,28 @@ function RingSlotModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70" onClick={() => setPendingRingItem(null)}>
+    <dialog ref={dialog} onCancel={() => setPendingRingItem(null)} aria-labelledby="ring-title" className="class-dialog">
       <div className="bg-bg-dark rounded-lg p-6 border border-gray-700 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-lg font-bagnard text-primary">Choisir le slot d anneau</h3>
+        <h3 id="ring-title" className="text-lg font-bagnard text-primary">Choisir l’emplacement de l’anneau</h3>
+        <button onClick={() => setPendingRingItem(null)}>Annuler</button>
         <div className="flex items-center gap-2 mb-2">
-          <img width={32} height={32} alt={pendingRingItem.name} className="h-8 w-8" src={`https://cdn.wakfuli.com/items/${pendingRingItem.image_id}.webp`} />
+          <AssetImage width={32} height={32} alt={pendingRingItem.name} className="h-8 w-8" src={`https://cdn.wakfuli.com/items/${pendingRingItem.image_id}.webp`} />
           <span className="text-sm text-primary">{pendingRingItem.name}</span>
         </div>
         <div className="flex gap-6">
           <button onClick={() => handlePick("ring-left")}
             className="flex flex-col items-center gap-2 p-4 rounded-lg bg-bg-light hover:bg-cyan-wakfuli/10 border border-gray-700 hover:border-cyan-wakfuli/50 cursor-pointer transition-all">
-            <img width={50} height={50} alt="ring-left" className="h-12 w-12" src="https://cdn.wakfuli.com/placeholders/ring-left.webp" />
+            <AssetImage width={50} height={50} alt="ring-left" className="h-12 w-12" src="https://cdn.wakfuli.com/placeholders/ring-left.webp" />
             <span className="text-sm text-primary/80">Anneau gauche</span>
           </button>
           <button onClick={() => handlePick("ring-right")}
             className="flex flex-col items-center gap-2 p-4 rounded-lg bg-bg-light hover:bg-cyan-wakfuli/10 border border-gray-700 hover:border-cyan-wakfuli/50 cursor-pointer transition-all">
-            <img width={50} height={50} alt="ring-right" className="h-12 w-12" src="https://cdn.wakfuli.com/placeholders/ring-right.webp" />
+            <AssetImage width={50} height={50} alt="ring-right" className="h-12 w-12" src="https://cdn.wakfuli.com/placeholders/ring-right.webp" />
             <span className="text-sm text-primary/80">Anneau droit</span>
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -105,23 +113,23 @@ function EquipmentSlotIcon({ slot }: { slot: EquipmentSlot }) {
 
   return (
     <div className="relative bg-bg-dark group">
-      <div className={`relative flex items-center justify-center rounded-sm border-2 transition-colors duration-200 h-13 w-13 cursor-pointer ${equipped ? "border-cyan-wakfuli/60 bg-cyan-wakfuli/10" : "border-transparent hover:border-primary/80 hover:bg-bg-light/30"}`}
+      <button aria-label={equipped ? `Retirer ${equippedItem?.name || slot}` : `Emplacement ${slot}`} disabled={!equipped} className={`relative flex items-center justify-center rounded-sm border-2 transition-colors duration-200 h-13 w-13 cursor-pointer ${equipped ? "border-cyan-wakfuli/60 bg-cyan-wakfuli/10" : "border-transparent hover:border-primary/80 hover:bg-bg-light/30"}`}
         onClick={() => equipped && unequipItem(slot)}
         title={equipped ? `${equippedItem?.name || slot} - clic pour retirer` : slot}>
         <span className="flex items-center justify-center h-13 w-13">
           <div className="h-full aspect-square flex items-center justify-center rounded bg-bg-dark p-1 border border-gray-700 transition-colors duration-200 hover:border-primary/80 hover:bg-bg-light/30">
             <div className="h-full w-full relative">
               {equippedItem ? (
-                <img alt={equippedItem.name} width={50} height={50} className="w-full h-full object-contain"
+                <AssetImage alt={equippedItem.name} width={50} height={50} className="w-full h-full object-contain"
                   src={`https://cdn.wakfuli.com/items/${equippedItem.image_id}.webp`}
                   onError={(e) => { (e.target as HTMLImageElement).src = `https://cdn.wakfuli.com/placeholders/${slot}.webp`; }} />
               ) : (
-                <img alt={slot} width={50} height={50} className="w-full h-full object-contain" src={`https://cdn.wakfuli.com/placeholders/${slot}.webp`} />
+                <AssetImage alt={slot} width={50} height={50} className="w-full h-full object-contain" src={`https://cdn.wakfuli.com/placeholders/${slot}.webp`} />
               )}
             </div>
           </div>
         </span>
-      </div>
+      </button>
       {equipped && (
         <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
           <Minus className="h-2.5 w-2.5 text-white" />
@@ -134,6 +142,7 @@ function EquipmentSlotIcon({ slot }: { slot: EquipmentSlot }) {
 function ItemsTab() {
   const { data: allItems, loading, error } = useWakfuData<WakfuItem[]>("all_items.json");
   const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(40);
   const [levelMin, setLevelMin] = useState(186);
   const [levelMax, setLevelMax] = useState(230);
   const [activeTypes, setActiveTypes] = useState<Set<number>>(new Set());
@@ -161,7 +170,7 @@ function ItemsTab() {
     if (activeRarities.size > 0) {
       items = items.filter((it) => activeRarities.has(it.rarity));
     }
-    return items.slice(0, 200);
+    return items;
   }, [allItems, search, levelMin, levelMax, activeTypes, activeRarities]);
 
   return (
@@ -171,14 +180,14 @@ function ItemsTab() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex w-full items-center rounded-md text-sm justify-between relative h-12 min-w-48 flex-1 bg-bg-lighter">
               <div className="flex h-full items-center justify-center px-3 text-primary absolute pointer-events-none"><Search className="h-4 w-4" /></div>
-              <input className="h-10 w-full bg-transparent py-2 text-sm outline-none placeholder:text-gray-500 flex-1 border-none px-10" placeholder="Rechercher des objets..." value={search} onChange={(e) => setSearch(e.target.value)} />
-              {search && <button onClick={() => setSearch("")} className="flex h-full items-center justify-center px-3 text-primary hover:text-white/70 cursor-pointer absolute right-0"><X className="h-4 w-4" /></button>}
+              <input className="h-10 w-full bg-transparent py-2 text-sm outline-none placeholder:text-gray-500 flex-1 border-none px-10" aria-label="Rechercher des objets" placeholder="Rechercher des objets..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              {search && <button aria-label="Effacer la recherche" onClick={() => setSearch("")} className="flex h-full items-center justify-center px-3 text-primary hover:text-white/70 cursor-pointer absolute right-0"><X className="h-4 w-4" /></button>}
             </div>
             <div className="w-[500px] 2xl:w-[600px] flex items-center bg-bg-light px-4 py-2 rounded-md h-12 gap-3">
               <div className="text-sm text-white whitespace-nowrap">{levelMin} - {levelMax}</div>
               <div className="flex-1 flex items-center gap-2">
-                <input type="range" min={1} max={230} value={levelMin} onChange={(e) => setLevelMin(Math.min(Number(e.target.value), levelMax))} className="flex-1 accent-cyan-wakfuli h-1" />
-                <input type="range" min={1} max={230} value={levelMax} onChange={(e) => setLevelMax(Math.max(Number(e.target.value), levelMin))} className="flex-1 accent-cyan-wakfuli h-1" />
+                <input aria-label="Niveau minimum des objets" type="range" min={1} max={230} value={levelMin} onChange={(e) => setLevelMin(Math.min(Number(e.target.value), levelMax))} className="flex-1 accent-cyan-wakfuli h-1" />
+                <input aria-label="Niveau maximum des objets" type="range" min={1} max={230} value={levelMax} onChange={(e) => setLevelMax(Math.max(Number(e.target.value), levelMin))} className="flex-1 accent-cyan-wakfuli h-1" />
               </div>
             </div>
             <ActionButton icon={<Funnel />} />
@@ -192,7 +201,7 @@ function ItemsTab() {
               <div className="flex items-center justify-center gap-2">
                 {ITEM_TYPE_IDS.map((tid) => (
                   <button key={tid} onClick={() => toggleType(tid)} className={`inline-flex items-center justify-center rounded-md h-9 w-9 min-w-9 p-0 cursor-pointer transition-all ${activeTypes.has(tid) ? "bg-cyan-wakfuli/20 ring-1 ring-cyan-wakfuli" : "bg-bg-dark hover:bg-[#64769B]/50"}`}>
-                    <img width={32} height={32} alt={`type-${tid}`} className="h-7 w-7" src={`https://cdn.wakfuli.com/itemTypes/${tid}.webp`} />
+                    <AssetImage width={32} height={32} alt={`type-${tid}`} className="h-7 w-7" src={`https://cdn.wakfuli.com/itemTypes/${tid}.webp`} />
                   </button>
                 ))}
               </div>
@@ -201,7 +210,7 @@ function ItemsTab() {
               <div className="flex items-center justify-center gap-2">
                 {RARITIES.map((r) => (
                   <button key={r} onClick={() => toggleRarity(r)} className={`inline-flex items-center justify-center rounded-md h-9 w-9 min-w-9 p-0 cursor-pointer transition-all ${activeRarities.has(r) ? "bg-cyan-wakfuli/20 ring-1 ring-cyan-wakfuli" : "bg-bg-dark hover:bg-[#64769B]/50"}`}>
-                    <img width={28} height={28} alt={r} className="h-[28px] w-[28px]" src={`https://cdn.wakfuli.com/rarity/${r}.webp`} />
+                    <AssetImage width={28} height={28} alt={r} className="h-[28px] w-[28px]" src={`https://cdn.wakfuli.com/rarity/${r}.webp`} />
                   </button>
                 ))}
               </div>
@@ -215,18 +224,19 @@ function ItemsTab() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
+      <div id="catalogue" className="flex-1 overflow-y-auto no-scrollbar">
         {loading && <div className="flex items-center justify-center py-20 gap-3 text-primary/50"><Loader2 className="h-6 w-6 animate-spin" /><span>Chargement des items...</span></div>}
         {error && <div className="text-center text-red-400 py-20">Erreur: {error}<br /><span className="text-sm text-primary/40">Vérifiez les données locales ou le fichier public/data/all_items.json fourni avec l’interface.</span></div>}
         {!loading && !error && (
           <>
-            <div className="text-xs text-primary/30 px-2 pb-1">{filteredItems.length} items affiches{allItems ? ` / ${allItems.length} total` : ""}</div>
+            <div className="text-xs text-primary/30 px-2 pb-1">{Math.min(visibleCount, filteredItems.length)} items affiches{allItems ? ` / ${allItems.length} total` : ""}</div>
             <div className="grid grid-cols-2 gap-1">
               {filteredItems.length === 0
                 ? <div className="text-center text-primary/40 col-span-2 py-20">Aucun item ne correspond aux filtres</div>
-                : filteredItems.map((item, idx) => <ItemCard key={item.id} item={item} index={idx} />)
+                : filteredItems.slice(0, visibleCount).map((item, idx) => <ItemCard key={item.id} item={item} index={idx} />)
               }
             </div>
+            {filteredItems.length > visibleCount && <button className="m-3 border border-border rounded px-4 py-3" onClick={() => setVisibleCount(count => count + 40)}>Afficher 40 objets supplémentaires</button>}
           </>
         )}
       </div>
@@ -261,7 +271,7 @@ function ItemCard({ item, index }: { item: WakfuItem; index: number }) {
     <div className={`${bg} rounded-md p-2 flex flex-col gap-1 border border-transparent hover:border-primary/20 transition-colors`}>
       <div className="flex items-start gap-2">
         <div className="h-10 w-10 rounded bg-bg-darker flex items-center justify-center shrink-0 overflow-hidden">
-          <img width={40} height={40} alt={item.name} className="h-full w-full object-contain"
+          <AssetImage width={40} height={40} alt={item.name} className="h-full w-full object-contain"
             src={`https://cdn.wakfuli.com/items/${item.image_id}.webp`}
             onError={(e) => { (e.target as HTMLImageElement).src = "https://cdn.wakfuli.com/placeholders/helmet.webp"; }} />
         </div>
@@ -287,14 +297,14 @@ function ItemCard({ item, index }: { item: WakfuItem; index: number }) {
         </div>
       )}
       <div className="flex items-center gap-1 mt-1">
-        <button onClick={handleEquip} className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-cyan-wakfuli/20 cursor-pointer transition-colors" title="Equiper"><Plus className="h-3.5 w-3.5 text-cyan-wakfuli" /></button>
-        <button className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-bg-lighter cursor-pointer transition-colors" title="Favori"><Heart className="h-3.5 w-3.5 text-primary/50" /></button>
+        <button aria-label={`Équiper ${item.name}`} onClick={handleEquip} className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-cyan-wakfuli/20 cursor-pointer transition-colors" title="Equiper"><Plus className="h-3.5 w-3.5 text-cyan-wakfuli" /></button>
+        <button className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-bg-lighter cursor-pointer transition-colors" disabled title="Favoris indisponibles"><Heart className="h-3.5 w-3.5 text-primary/50" /></button>
         {item.encyclopedia_link && (
           <a href={item.encyclopedia_link} target="_blank" rel="noopener noreferrer" className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-bg-lighter cursor-pointer transition-colors" title="Encyclopedie">
             <ExternalLink className="h-3.5 w-3.5 text-primary/50" />
           </a>
         )}
-        <button className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-bg-lighter cursor-pointer transition-colors" title="Masquer"><EyeOff className="h-3.5 w-3.5 text-primary/50" /></button>
+        <button className="h-6 w-6 flex items-center justify-center rounded bg-bg-card hover:bg-bg-lighter cursor-pointer transition-colors" disabled title="Masquage indisponible"><EyeOff className="h-3.5 w-3.5 text-primary/50" /></button>
       </div>
     </div>
   );
@@ -302,7 +312,7 @@ function ItemCard({ item, index }: { item: WakfuItem; index: number }) {
 
 function ActionButton({ icon, disabled, onClick }: { icon: React.ReactNode; disabled?: boolean; onClick?: () => void }) {
   return (
-    <button onClick={onClick} className={`aspect-square flex justify-center items-center h-12 w-auto gap-2 rounded-sm bg-bg-lighter p-2 ${disabled ? "cursor-not-allowed text-white/70" : "cursor-pointer hover:bg-bg-light"}`}>
+    <button disabled={disabled || !onClick} aria-label={onClick ? "Réinitialiser les filtres" : "Option indisponible"} onClick={onClick} className={`aspect-square flex justify-center items-center h-12 w-auto gap-2 rounded-sm bg-bg-lighter p-2 ${disabled ? "cursor-not-allowed text-white/70" : "cursor-pointer hover:bg-bg-light"}`}>
       {icon}
     </button>
   );
@@ -387,7 +397,7 @@ function EnchantsTab() {
                       : "bg-bg-dark border-border/50 text-neutral-600"
                 }`}
               >
-                <img
+                <AssetImage
                   src={hasItem
                     ? `https://cdn.wakfuli.com/items/${build.equipment[rs.slot as keyof typeof build.equipment]?.item.image_id}.webp`
                     : `https://cdn.wakfuli.com/placeholders/${rs.slot}.webp`
@@ -424,7 +434,7 @@ function EnchantsTab() {
               const val = slotRunes[rs.key] ?? 0;
               return (
                 <div key={rs.key} className="flex items-center gap-2 bg-bg-dark rounded px-2 py-1.5">
-                  <img
+                  <AssetImage
                     src={`https://cdn.wakfuli.com/stats/${rs.key}.webp`}
                     alt={rs.label}
                     className="w-5 h-5 flex-shrink-0"
